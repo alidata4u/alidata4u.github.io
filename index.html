@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ماشین‌حساب حرفه‌ای</title>
+  <style>
+    :root {
+      --bg: #0b0f1a;
+      --panel: rgba(255, 255, 255, 0.06);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f3f6fc;
+      --muted: #9aa6bd;
+      --accent: #38bdf8;
+      --op: #f59e0b;
+      --eq: #22c55e;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at top, #172554, var(--bg) 65%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      padding: 12px;
+    }
+
+    .calc {
+      width: 100%;
+      max-width: 420px;
+      height: min(92dvh, 820px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 16px;
+      border-radius: 28px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .display {
+      flex: 0 0 auto;
+      min-height: 118px;
+      padding: 14px 16px;
+      border-radius: 20px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: left;
+      direction: ltr;
+    }
+
+    .expr {
+      color: var(--muted);
+      font-size: 1rem;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .result {
+      font-size: clamp(1.8rem, 7vw, 2.8rem);
+      font-weight: 700;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .sci-drawer {
+      display: none;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .sci-drawer.open { display: grid; }
+
+    .keys {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    button.key {
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text);
+      font-size: 1.25rem;
+      font-weight: 600;
+      min-height: 54px;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+
+    button.key:active { transform: scale(0.95); }
+    .op { color: var(--op); }
+    .danger { color: var(--danger); }
+    .eq { background: var(--eq); color: #062812; border: none; }
+    .span-2 { grid-column: span 2; }
+
+    .history {
+      display: none;
+      max-height: 140px;
+      overflow-y: auto;
+      padding: 10px;
+      border-radius: 16px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+      direction: ltr;
+    }
+    .history.open { display: block; }
+    .history-item { padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.06); cursor: pointer; }
+  </style>
+</head>
+<body>
+  <main class="calc">
+    <div class="topbar">
+      <div>
+        <button class="chip" id="toggleSci">ƒ(x) علمی</button>
+        <button class="chip" id="toggleMode">DEG</button>
+      </div>
+      <button class="chip" id="toggleHist">تاریخچه</button>
+    </div>
+
+    <section class="history" id="history"></section>
+
+    <section class="display">
+      <div class="expr" id="expr"></div>
+      <div class="result" id="result">0</div>
+    </section>
+
+    <section class="sci-drawer" id="sciDrawer">
+      <button class="key" data-fn="sin(">sin</button>
+      <button class="key" data-fn="cos(">cos</button>
+      <button class="key" data-fn="tan(">tan</button>
+      <button class="key" data-fn="sqrt(">√</button>
+      <button class="key" data-fn="log(">log</button>
+      <button class="key" data-fn="ln(">ln</button>
+      <button class="key" data-val="(">(</button>
+      <button class="key" data-val=")">)</button>
+    </section>
+
+    <section class="keys" id="keys">
+      <button class="key danger" data-act="clear">C</button>
+      <button class="key danger" data-act="back">⌫</button>
+      <button class="key op" data-val="%">%</button>
+      <button class="key op" data-val="/">÷</button>
+
+      <button class="key" data-val="7">7</button>
+      <button class="key" data-val="8">8</button>
+      <button class="key" data-val="9">9</button>
+      <button class="key op" data-val="*">×</button>
+
+      <button class="key" data-val="4">4</button>
+      <button class="key" data-val="5">5</button>
+      <button class="key" data-val="6">6</button>
+      <button class="key op" data-val="-">−</button>
+
+      <button class="key" data-val="1">1</button>
+      <button class="key" data-val="2">2</button>
+      <button class="key" data-val="3">3</button>
+      <button class="key op" data-val="+">+</button>
+
+      <button class="key span-2" data-val="0">0</button>
+      <button class="key" data-val=".">.</button>
+      <button class="key eq" data-act="eq">=</button>
+    </section>
+  </main>
+
+  <script>
+    const exprEl = document.getElementById("expr");
+    const resultEl = document.getElementById("result");
+    const histEl = document.getElementById("history");
+    const sciDrawer = document.getElementById("sciDrawer");
+    const modeBtn = document.getElementById("toggleMode");
+
+    let expr = "";
+    let degMode = true;
+
+    document.getElementById("toggleSci").onclick = () => sciDrawer.classList.toggle("open");
+    document.getElementById("toggleHist").onclick = () => histEl.classList.toggle("open");
+    modeBtn.onclick = () => {
+      degMode = !degMode;
+      modeBtn.textContent = degMode ? "DEG" : "RAD";
+    };
+
+    function toRad(x) { return degMode ? (x * Math.PI) / 180 : x; }
+
+    function safeEval(raw) {
+      const sin = (x) => Math.sin(toRad(x));
+      const cos = (x) => Math.cos(toRad(x));
+      const tan = (x) => Math.tan(toRad(x));
+      const sqrt = (x) => Math.sqrt(x);
+      const log = (x) => Math.log10(x);
+      const ln = (x) => Math.log(x);
+
+      const normalized = raw.replace(/\^/g, "**").replace(/(\d+)%/g, "($1/100)");
+      return Function("sin", "cos", "tan", "sqrt", "log", "ln", `"use strict"; return (${normalized});`)(
+        sin, cos, tan, sqrt, log, ln
+      );
+    }
+
+    document.getElementById("keys").addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      const { val, act } = btn.dataset;
+
+      if (act === "clear") {
+        expr = "";
+        exprEl.textContent = "";
+        resultEl.textContent = "0";
+      } else if (act === "back") {
+        expr = expr.slice(0, -1);
+        exprEl.textContent = expr;
+      } else if (act === "eq") {
+        try {
+          const res = safeEval(expr);
+          if (!Number.isFinite(res)) throw new Error("Math error");
+          const formatted = Number(res.toPrecision(12)).toString();
+          const item = document.createElement("div");
+          item.className = "history-item";
+          item.textContent = `${expr} = ${formatted}`;
+          item.onclick = () => { expr = formatted; exprEl.textContent = expr; resultEl.textContent = formatted; };
+          histEl.prepend(item);
+          exprEl.textContent = expr;
+          resultEl.textContent = formatted;
+          expr = formatted;
+        } catch {
+          resultEl.textContent = "خطا";
+        }
+      } else if (val) {
+        expr += val;
+        exprEl.textContent = expr;
+      }
+    });
+
+    sciDrawer.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      expr += btn.dataset.fn || btn.dataset.val;
+      exprEl.textContent = expr;
+    });
+  </script>
+</body>
+</html>
